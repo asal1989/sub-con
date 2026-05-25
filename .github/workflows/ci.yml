@@ -8,11 +8,12 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+
     services:
       postgres:
         image: postgres:18
         env:
-          POSTGRES_PASSWORD: asaldaya
+          POSTGRES_PASSWORD: ci_postgres_password
           POSTGRES_DB: suncontracter_erp
         ports:
           - 5432:5432
@@ -21,22 +22,42 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+
     env:
+      NODE_ENV: test
+      PORT: 4000
       STORE_DRIVER: postgres
       DB_HOST: localhost
       DB_PORT: 5432
       DB_NAME: suncontracter_erp
       DB_USER: postgres
-      DB_PASSWORD: asaldaya
-      JWT_SECRET: ci-secret
+      DB_PASSWORD: ci_postgres_password
+      # CI-only secrets — NOT used in production
+      JWT_SECRET: ci-jwt-secret-for-testing-only-not-production
+      FIELD_ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000000
+      STORAGE_PROVIDER: local
+      STORAGE_DIR: /tmp/suncontracter/storage/documents
+      BACKUP_DIR: /tmp/suncontracter/backups
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
-      - run: npm ci
-      - run: npm run migrate
-      - run: npm test
-      - run: npm run test:db
-      - run: npm run doctor
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run database migrations
+        run: npm run migrate
+
+      - name: Run billing engine tests
+        run: npm test
+
+      - name: Run database smoke test
+        run: npm run test:db
+
+      - name: Run doctor check
+        run: npm run doctor
