@@ -15,7 +15,7 @@
       https://nssm.cc/download
     Extract nssm.exe to  C:\tools\nssm\nssm.exe  before running this script.
 
-    Default install path:  C:\apps\suncontracter
+    Default install path:  D:\Projects\suncontracter
     Change $AppDir below if you install elsewhere.
 #>
 
@@ -25,7 +25,7 @@ $ErrorActionPreference = 'Stop'
 
 # ---- Configuration ----------------------------------------------------------
 $ServiceName = 'SunContractorERP'
-$AppDir      = 'C:\apps\suncontracter'      # <-- change if needed
+$AppDir      = 'D:\Projects\suncontracter'      # <-- change if needed
 $NssmExe     = 'C:\tools\nssm\nssm.exe'
 $LogDir      = "$AppDir\logs"
 # ---- End configuration ------------------------------------------------------

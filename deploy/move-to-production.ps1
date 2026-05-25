@@ -1,24 +1,24 @@
 <#
 .SYNOPSIS
-    Copies SunContractor ERP out of OneDrive into C:\apps\suncontracter.
+    Copies SunContractor ERP out of OneDrive into D:\Projects\suncontracter.
 
 .DESCRIPTION
     OneDrive can lock files during sync, corrupt binary files, and cause
     EBUSY errors for a production server. This script copies the project
-    (excluding node_modules) to C:\apps\suncontracter, then reinstalls
+    (excluding node_modules) to D:\Projects\suncontracter, then reinstalls
     npm dependencies in the new location.
 
 .NOTES
     Run as Administrator (or at least as the same user who owns the files).
     Run this ONCE when setting up production.
-    After this, work from C:\apps\suncontracter — not the OneDrive copy.
+    After this, work from D:\Projects\suncontracter — not the OneDrive copy.
 #>
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $Source      = "$env:USERPROFILE\OneDrive\Documents\suncontracter"
-$Destination = 'C:\apps\suncontracter'
+$Destination = 'D:\Projects\suncontracter'
 
 Write-Host ''
 Write-Host 'SunContractor ERP — Move to production location'
@@ -57,13 +57,13 @@ Pop-Location
 Write-Host ''
 Write-Host '  Files copied successfully.' -ForegroundColor Green
 Write-Host ''
-Write-Host '  NEXT STEPS (run from C:\apps\suncontracter):' -ForegroundColor Cyan
+Write-Host '  NEXT STEPS (run from D:\Projects\suncontracter):' -ForegroundColor Cyan
 Write-Host '    1. As Admin: powershell -File deploy\firewall-rules.ps1'
 Write-Host '    2. Download NSSM to C:\tools\nssm\nssm.exe'
 Write-Host '    3. As Admin: powershell -File deploy\install-service.ps1'
 Write-Host '    4. Download Caddy to C:\caddy\caddy.exe'
 Write-Host '    5. Edit deploy\Caddyfile — replace YOUR_DOMAIN with your real domain'
-Write-Host '    6. As Admin: C:\caddy\caddy.exe service install --config C:\apps\suncontracter\deploy\Caddyfile'
+Write-Host '    6. As Admin: C:\caddy\caddy.exe service install --config D:\Projects\suncontracter\deploy\Caddyfile'
 Write-Host '    7. As Admin: C:\caddy\caddy.exe service start'
 Write-Host '    8. Update .env: PUBLIC_BASE_URL=https://YOUR_DOMAIN  and  TRUST_PROXY=true'
 Write-Host '    9. Restart service: nssm restart SunContractorERP'

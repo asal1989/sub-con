@@ -3,13 +3,13 @@
   Windows Task Scheduler XML — SunContractor ERP Nightly Backup
   ============================================================
   Import with (run PowerShell as Admin):
-    Register-ScheduledTask -Xml (Get-Content 'C:\apps\suncontracter\deploy\backup-task.xml' -Raw) `
+    Register-ScheduledTask -Xml (Get-Content 'D:\Projects\suncontracter\deploy\backup-task.xml' -Raw) `
       -TaskName 'SunContractor ERP Nightly Backup' -Force
 
   Or via Task Scheduler GUI:
     Action → Import Task → select this file.
 
-  IMPORTANT: Change <WorkingDirectory> if you install somewhere other than C:\apps\suncontracter
+  IMPORTANT: Change <WorkingDirectory> if you install somewhere other than D:\Projects\suncontracter
 -->
 <Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
@@ -69,8 +69,8 @@
            pg_dump is auto-detected from C:\Program Files\PostgreSQL\18\bin\ -->
       <Command>node</Command>
       <Arguments>scripts\backup.js</Arguments>
-      <!-- Change this if you install outside C:\apps\suncontracter -->
-      <WorkingDirectory>C:\apps\suncontracter</WorkingDirectory>
+      <!-- Change this if you install outside D:\Projects\suncontracter -->
+      <WorkingDirectory>D:\Projects\suncontracter</WorkingDirectory>
     </Exec>
   </Actions>
 </Task>
