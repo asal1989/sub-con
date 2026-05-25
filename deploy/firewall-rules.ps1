@@ -64,8 +64,8 @@ Add-Rule 'Block PostgreSQL external'        5432 'Block' 'Internet'
 Write-Host ''
 Write-Host 'Firewall rules applied.' -ForegroundColor Green
 Write-Host ''
-Write-Host '  IMPORTANT — also configure your router / NAT:' -ForegroundColor Yellow
-Write-Host '    Forward  TCP 80  → this machine (for ACME challenge)' -ForegroundColor Yellow
-Write-Host '    Forward  TCP 443 → this machine (HTTPS traffic)'      -ForegroundColor Yellow
+Write-Host '  IMPORTANT - also configure your router / NAT:' -ForegroundColor Yellow
+Write-Host '    Forward  TCP 80  -> this machine (for ACME challenge)' -ForegroundColor Yellow
+Write-Host '    Forward  TCP 443 -> this machine (HTTPS traffic)'      -ForegroundColor Yellow
 Write-Host '    Do NOT forward 4000 or 5432.'                          -ForegroundColor Yellow
 Write-Host ''
