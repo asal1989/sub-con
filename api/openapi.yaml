@@ -1,0 +1,651 @@
+openapi: 3.0.3
+info:
+  title: Subcontractor Billing Management API
+  version: 1.0.0
+  description: REST API contract for subcontractor work orders, measurement books, bills, approvals, accounting, documents, reports, and notifications.
+servers:
+  - url: https://erp.example.com/api/v1
+security:
+  - bearerAuth: []
+paths:
+  /subcontractors:
+    get:
+      summary: List subcontractors
+      parameters:
+        - $ref: '#/components/parameters/Search'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [ACTIVE, INACTIVE, BLACKLISTED]
+        - name: tradeCategory
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Subcontractor list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Subcontractor'
+    post:
+      summary: Create subcontractor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubcontractorCreate'
+      responses:
+        '201':
+          description: Created subcontractor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subcontractor'
+  /subcontractors/{id}:
+    get:
+      summary: Get subcontractor
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Subcontractor detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subcontractor'
+    patch:
+      summary: Update subcontractor
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubcontractorCreate'
+      responses:
+        '200':
+          description: Updated subcontractor
+  /projects/{projectId}/assign-subcontractor:
+    post:
+      summary: Assign subcontractor to a project
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subcontractorId, workPackageId]
+              properties:
+                subcontractorId:
+                  type: string
+                  format: uuid
+                workPackageId:
+                  type: string
+                  format: uuid
+                scopeOfWork:
+                  type: string
+      responses:
+        '200':
+          description: Assignment created
+  /work-orders:
+    post:
+      summary: Create work order with BOQ items
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkOrderCreate'
+      responses:
+        '201':
+          description: Work order created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOrder'
+  /work-orders/{id}:
+    get:
+      summary: Get work order detail
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Work order detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOrder'
+  /work-orders/{id}/revisions:
+    post:
+      summary: Create revised work order amount
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [revisedValue, reason]
+              properties:
+                revisedValue:
+                  type: number
+                reason:
+                  type: string
+      responses:
+        '201':
+          description: Revision recorded
+  /measurement-books:
+    get:
+      summary: List measurement books
+      parameters:
+        - name: projectId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: workOrderId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/WorkflowStatus'
+      responses:
+        '200':
+          description: Measurement book list
+    post:
+      summary: Create measurement book entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeasurementBookCreate'
+      responses:
+        '201':
+          description: Measurement book created
+  /measurement-books/{id}/submit:
+    post:
+      summary: Submit measurement book for project manager approval
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Submitted
+  /measurement-books/{id}/approve:
+    post:
+      summary: Approve measurement book
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        $ref: '#/components/requestBodies/ApprovalAction'
+      responses:
+        '200':
+          description: Approved
+  /measurement-books/{id}/reject:
+    post:
+      summary: Reject measurement book with reason
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        $ref: '#/components/requestBodies/RejectionAction'
+      responses:
+        '200':
+          description: Rejected
+  /bills/generate:
+    post:
+      summary: Generate bill from approved measurements
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BillGenerateRequest'
+      responses:
+        '201':
+          description: Bill generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bill'
+  /bills/{id}:
+    get:
+      summary: Get bill detail
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Bill detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bill'
+  /bills/{id}/submit:
+    post:
+      summary: Submit bill into approval workflow
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Bill submitted
+  /bills/{id}/approve:
+    post:
+      summary: Approve bill at current workflow level
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        $ref: '#/components/requestBodies/ApprovalAction'
+      responses:
+        '200':
+          description: Approved
+  /bills/{id}/reject:
+    post:
+      summary: Reject bill with reason
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        $ref: '#/components/requestBodies/RejectionAction'
+      responses:
+        '200':
+          description: Rejected
+  /payment-vouchers:
+    post:
+      summary: Create payment voucher
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentVoucherCreate'
+      responses:
+        '201':
+          description: Voucher created
+  /reports/bill-register:
+    get:
+      summary: Bill register report
+      parameters:
+        - name: projectId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/FromDate'
+        - $ref: '#/components/parameters/ToDate'
+      responses:
+        '200':
+          description: Bill register
+  /reports/subcontractor-ledger:
+    get:
+      summary: Subcontractor ledger report
+      parameters:
+        - name: subcontractorId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/FromDate'
+        - $ref: '#/components/parameters/ToDate'
+      responses:
+        '200':
+          description: Ledger entries
+  /documents:
+    post:
+      summary: Register uploaded document metadata
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentCreate'
+      responses:
+        '201':
+          description: Document registered
+  /notifications:
+    get:
+      summary: List current user's ERP notifications
+      responses:
+        '200':
+          description: Notification list
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Search:
+      name: search
+      in: query
+      schema:
+        type: string
+    FromDate:
+      name: fromDate
+      in: query
+      schema:
+        type: string
+        format: date
+    ToDate:
+      name: toDate
+      in: query
+      schema:
+        type: string
+        format: date
+  requestBodies:
+    ApprovalAction:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              comments:
+                type: string
+    RejectionAction:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [reason]
+            properties:
+              reason:
+                type: string
+              comments:
+                type: string
+  schemas:
+    WorkflowStatus:
+      type: string
+      enum: [DRAFT, SUBMITTED, APPROVED, REJECTED, CANCELLED]
+    Subcontractor:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        subcontractorCode:
+          type: string
+        companyName:
+          type: string
+        contactPerson:
+          type: string
+        mobileNumber:
+          type: string
+        email:
+          type: string
+        gstNumber:
+          type: string
+        panNumber:
+          type: string
+        tradeCategory:
+          type: string
+        contractStartDate:
+          type: string
+          format: date
+        contractEndDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE, BLACKLISTED]
+    SubcontractorCreate:
+      type: object
+      required: [companyName, contactPerson, mobileNumber, tradeCategory]
+      properties:
+        companyName:
+          type: string
+        contactPerson:
+          type: string
+        mobileNumber:
+          type: string
+        email:
+          type: string
+        gstNumber:
+          type: string
+        panNumber:
+          type: string
+        address:
+          type: object
+        bankDetails:
+          type: object
+        tradeCategory:
+          type: string
+        contractStartDate:
+          type: string
+          format: date
+        contractEndDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE, BLACKLISTED]
+    WorkOrderCreate:
+      type: object
+      required: [subcontractorId, projectId, scopeOfWork, boqItems]
+      properties:
+        subcontractorId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        workPackageId:
+          type: string
+          format: uuid
+        scopeOfWork:
+          type: string
+        originalValue:
+          type: number
+        revisedValue:
+          type: number
+        retentionPercent:
+          type: number
+        gstPercent:
+          type: number
+        tdsPercent:
+          type: number
+        mobilizationAdvance:
+          type: number
+        boqItems:
+          type: array
+          items:
+            $ref: '#/components/schemas/BoqItemInput'
+    WorkOrder:
+      allOf:
+        - $ref: '#/components/schemas/WorkOrderCreate'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            workOrderCode:
+              type: string
+            status:
+              type: string
+    BoqItemInput:
+      type: object
+      required: [itemCode, description, unit, quantity, rate]
+      properties:
+        itemCode:
+          type: string
+        description:
+          type: string
+        unit:
+          type: string
+        quantity:
+          type: number
+        rate:
+          type: number
+        gstPercent:
+          type: number
+    MeasurementBookCreate:
+      type: object
+      required: [projectId, workOrderId, subcontractorId, measurementDate, items]
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        workOrderId:
+          type: string
+          format: uuid
+        subcontractorId:
+          type: string
+          format: uuid
+        siteLocationId:
+          type: string
+          format: uuid
+        measurementDate:
+          type: string
+          format: date
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        remarks:
+          type: string
+        items:
+          type: array
+          items:
+            type: object
+            required: [boqItemId, completedQuantity, unit]
+            properties:
+              boqItemId:
+                type: string
+                format: uuid
+              completedQuantity:
+                type: number
+              unit:
+                type: string
+              progressPercent:
+                type: number
+              latitude:
+                type: number
+              longitude:
+                type: number
+              photoIds:
+                type: array
+                items:
+                  type: string
+                  format: uuid
+    BillGenerateRequest:
+      type: object
+      required: [billType, projectId, workOrderId, subcontractorId, measurementBookIds, deductions]
+      properties:
+        billType:
+          type: string
+          enum: [RA, FINAL, ADVANCE, EXTRA_ITEM]
+        projectId:
+          type: string
+          format: uuid
+        workOrderId:
+          type: string
+          format: uuid
+        subcontractorId:
+          type: string
+          format: uuid
+        measurementBookIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        deductions:
+          type: object
+          properties:
+            retentionPercent:
+              type: number
+            mobilizationAdvanceRecovery:
+              type: number
+            materialRecovery:
+              type: number
+            penaltyDeduction:
+              type: number
+            otherAdjustments:
+              type: number
+            tdsPercent:
+              type: number
+    Bill:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        billNumber:
+          type: string
+        billType:
+          type: string
+        grossAmount:
+          type: number
+        gstAmount:
+          type: number
+        retentionAmount:
+          type: number
+        netPayable:
+          type: number
+        status:
+          $ref: '#/components/schemas/WorkflowStatus'
+    PaymentVoucherCreate:
+      type: object
+      required: [billId, subcontractorId, paymentMode, paymentDate, paidAmount]
+      properties:
+        billId:
+          type: string
+          format: uuid
+        subcontractorId:
+          type: string
+          format: uuid
+        paymentMode:
+          type: string
+          enum: [BANK_TRANSFER, CHEQUE, UPI, CASH]
+        paymentDate:
+          type: string
+          format: date
+        paidAmount:
+          type: number
+        bankReference:
+          type: string
+        chequeNumber:
+          type: string
+    DocumentCreate:
+      type: object
+      required: [entityType, entityId, documentType, fileName, storageKey]
+      properties:
+        entityType:
+          type: string
+        entityId:
+          type: string
+          format: uuid
+        documentType:
+          type: string
+        fileName:
+          type: string
+        storageKey:
+          type: string
+        expiryDate:
+          type: string
+          format: date
+

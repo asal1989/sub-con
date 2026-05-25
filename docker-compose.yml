@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: suncontracter-postgres
+    environment:
+      POSTGRES_DB: suncontracter_erp
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: asaldaya
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d suncontracter_erp"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: suncontracter-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: 4000
+      STORE_DRIVER: postgres
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: suncontracter_erp
+      DB_USER: postgres
+      DB_PASSWORD: asaldaya
+      JWT_SECRET: change-this-long-random-secret
+      STORAGE_DIR: /app/storage/documents
+      BACKUP_DIR: /app/backups
+    ports:
+      - "4000:4000"
+    volumes:
+      - document-storage:/app/storage
+      - app-backups:/app/backups
+
+volumes:
+  postgres-data:
+  document-storage:
+  app-backups:
+

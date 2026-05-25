@@ -1,0 +1,64 @@
+# =============================================================================
+# SunContractor ERP — Caddy reverse proxy  (TIER 1 production config)
+# =============================================================================
+#
+# BEFORE YOU START:
+#   1. Replace YOUR_DOMAIN below with your real domain, e.g.  erp.bcim.ddns.net
+#   2. That domain must have an A record (or DDNS entry) pointing to this
+#      machine's PUBLIC IP address.
+#   3. Ports 80 and 443 must be open in Windows Firewall AND forwarded in
+#      your router/NAT to this machine.
+#   4. Run  deploy\firewall-rules.ps1  (as Admin) first.
+#
+# Install Caddy for Windows:  https://caddyserver.com/docs/install#windows
+#   Download caddy_windows_amd64.exe → rename to caddy.exe → put in C:\caddy\
+#
+# Run (from the project root, as Admin, after moving to C:\apps\suncontracter):
+#   C:\caddy\caddy.exe run --config deploy\Caddyfile
+#
+# Install as a Windows service (after NSSM is set up for Node, do Caddy next):
+#   C:\caddy\caddy.exe service install --config C:\apps\suncontracter\deploy\Caddyfile
+#   C:\caddy\caddy.exe service start
+#
+# =============================================================================
+
+YOUR_DOMAIN {
+    # ---- Reverse proxy to Node.js ----
+    reverse_proxy localhost:4000
+
+    # ---- Compression ----
+    encode gzip
+
+    # ---- Security headers ----
+    header {
+        # Drop server fingerprint
+        -Server
+        # HSTS — 1 year, include subdomains
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        # Prevent clickjacking
+        X-Frame-Options "SAMEORIGIN"
+        # Prevent MIME sniffing
+        X-Content-Type-Options "nosniff"
+        # Referrer
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+
+    # ---- Access logs (rotated at 10 MB, keep 14 files) ----
+    log {
+        output file logs/caddy-access.log {
+            roll_size 10mb
+            roll_keep 14
+        }
+        format json
+        level  INFO
+    }
+}
+
+# =============================================================================
+# After Caddy is running:
+#   1. Update .env:
+#        PUBLIC_BASE_URL=https://YOUR_DOMAIN
+#        TRUST_PROXY=true
+#   2. Restart the SunContractorERP service.
+#   3. Clear BOOTSTRAP_ADMIN_PASSWORD from .env (or set it to empty string).
+# =============================================================================

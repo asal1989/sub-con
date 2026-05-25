@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-16"?>
+<!--
+  Windows Task Scheduler XML — SunContractor ERP Nightly Backup
+  ============================================================
+  Import with (run PowerShell as Admin):
+    Register-ScheduledTask -Xml (Get-Content 'C:\apps\suncontracter\deploy\backup-task.xml' -Raw) `
+      -TaskName 'SunContractor ERP Nightly Backup' -Force
+
+  Or via Task Scheduler GUI:
+    Action → Import Task → select this file.
+
+  IMPORTANT: Change <WorkingDirectory> if you install somewhere other than C:\apps\suncontracter
+-->
+<Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Date>2026-05-24T00:00:00</Date>
+    <Author>BCIM IT Administrator</Author>
+    <Description>Nightly PostgreSQL dump + document storage backup for SunContractor ERP. Rotates backups older than 30 days automatically.</Description>
+    <URI>\SunContractor ERP\Nightly Backup</URI>
+  </RegistrationInfo>
+
+  <Triggers>
+    <!-- Run every night at 02:00 AM -->
+    <CalendarTrigger>
+      <StartBoundary>2026-05-25T02:00:00</StartBoundary>
+      <Enabled>true</Enabled>
+      <ScheduleByDay>
+        <DaysInterval>1</DaysInterval>
+      </ScheduleByDay>
+    </CalendarTrigger>
+  </Triggers>
+
+  <Principals>
+    <Principal id="Author">
+      <!-- SYSTEM account has access to all local resources; no password needed -->
+      <UserId>S-1-5-18</UserId>
+      <RunLevel>HighestAvailable</RunLevel>
+    </Principal>
+  </Principals>
+
+  <Settings>
+    <!-- If a previous instance is still running when the next trigger fires, skip -->
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <!-- Run even on battery (desktop / server) -->
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <!-- Kill the task if it runs more than 1 hour (pg_dump hangs, etc.) -->
+    <ExecutionTimeLimit>PT1H</ExecutionTimeLimit>
+    <!-- If the machine was off at 02:00, run as soon as it wakes up -->
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <AllowStartOnDemand>true</AllowStartOnDemand>
+    <Enabled>true</Enabled>
+    <Hidden>false</Hidden>
+    <WakeToRun>false</WakeToRun>
+    <Priority>7</Priority>
+    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
+    <IdleSettings>
+      <StopOnIdleEnd>false</StopOnIdleEnd>
+      <RestartOnIdle>false</RestartOnIdle>
+    </IdleSettings>
+    <UseUnifiedSchedulingEngine>true</UseUnifiedSchedulingEngine>
+  </Settings>
+
+  <Actions Context="Author">
+    <Exec>
+      <!-- node must be on the SYSTEM account's PATH.
+           If not, use the full path, e.g.:
+             C:\Program Files\nodejs\node.exe
+           pg_dump is auto-detected from C:\Program Files\PostgreSQL\18\bin\ -->
+      <Command>node</Command>
+      <Arguments>scripts\backup.js</Arguments>
+      <!-- Change this if you install outside C:\apps\suncontracter -->
+      <WorkingDirectory>C:\apps\suncontracter</WorkingDirectory>
+    </Exec>
+  </Actions>
+</Task>
